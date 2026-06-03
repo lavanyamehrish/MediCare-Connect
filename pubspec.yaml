@@ -1,0 +1,38 @@
+name: medicare_connect
+description: MediCare Connect - Flutter Medication Reminder and Caregiver Monitoring Platform.
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Navigation & Routing
+  go_router: ^13.0.0
+
+  # State Management
+  flutter_riverpod: ^2.5.0
+  riverpod_annotation: ^2.3.3
+
+  # Local Persistence
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+  # Utilitarian Design Icons & Tools
+  lucide_icons: ^0.257.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  
+  flutter_lints: ^3.0.1
+
+  # Code generators for Hive Adapter classes
+  build_runner: ^2.4.8
+  hive_generator: ^2.0.1
+  riverpod_generator: ^2.3.9
+
+flutter:
+  uses-material-design: true
