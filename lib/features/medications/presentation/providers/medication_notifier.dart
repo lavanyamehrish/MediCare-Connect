@@ -205,6 +205,78 @@ class MedicationNotifier extends StateNotifier<MedicationState> {
     await _logBox.put(logId, newLog);
     _loadFromHive();
   }
+
+  Future<void> markTaken(String medicationId) async {
+    final med = _medBox.get(medicationId);
+    if (med == null) return;
+
+    final logId = 'log_${medicationId}_taken_${DateTime.now().millisecondsSinceEpoch}';
+
+    final updatedStock = (med.stock - med.dailyUsage).clamp(0, 9999);
+    final updatedMed = med.copyWith(stock: updatedStock);
+
+    final newLog = MedicationLog(
+      id: logId,
+      medId: medicationId,
+      medName: med.name,
+      dosage: med.dosage ?? '1 Dose',
+      scheduledTime: DateTime.now(),
+      actionTime: DateTime.now(),
+      status: 'taken',
+      snoozeCount: 0,
+      patientId: med.patientId,
+    );
+
+    await _medBox.put(medicationId, updatedMed);
+    await _logBox.put(logId, newLog);
+    _loadFromHive();
+  }
+
+  Future<void> markSkipped(String medicationId, String reason) async {
+    final med = _medBox.get(medicationId);
+    if (med == null) return;
+
+    final logId = 'log_${medicationId}_skipped_${DateTime.now().millisecondsSinceEpoch}';
+
+    final newLog = MedicationLog(
+      id: logId,
+      medId: medicationId,
+      medName: med.name,
+      dosage: med.dosage ?? '1 Dose',
+      scheduledTime: DateTime.now(),
+      actionTime: DateTime.now(),
+      status: 'skipped',
+      snoozeCount: 0,
+      patientId: med.patientId,
+      skipReason: reason,
+    );
+
+    await _logBox.put(logId, newLog);
+    _loadFromHive();
+  }
+
+  Future<void> markSnoozed(String medicationId, int minutes) async {
+    final med = _medBox.get(medicationId);
+    if (med == null) return;
+
+    final logId = 'log_${medicationId}_snoozed_${DateTime.now().millisecondsSinceEpoch}';
+
+    final newLog = MedicationLog(
+      id: logId,
+      medId: medicationId,
+      medName: med.name,
+      dosage: med.dosage ?? '1 Dose',
+      scheduledTime: DateTime.now(),
+      actionTime: DateTime.now(),
+      status: 'snoozed',
+      snoozeCount: 1,
+      patientId: med.patientId,
+      snoozeMinutes: minutes,
+    );
+
+    await _logBox.put(logId, newLog);
+    _loadFromHive();
+  }
 }
 
 final medicationProvider = StateNotifierProvider<MedicationNotifier, MedicationState>((ref) {

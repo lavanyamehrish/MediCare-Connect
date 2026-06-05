@@ -17,15 +17,13 @@ class MedicationDetailsScreen extends ConsumerWidget {
     // Find matching medication
     final hasMed = medications.any((m) => m.id == medicationId);
     if (!hasMed) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) {
-          context.go('/patient/inventory');
-        }
-      });
-
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
+      return Scaffold(
+        appBar: AppBar(title: const Text('Medication Details')),
+        body: const Center(
+          child: Text(
+            'Medication not found or was deleted.',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
         ),
       );
     }
@@ -153,6 +151,93 @@ class MedicationDetailsScreen extends ConsumerWidget {
                           ],
                         ),
                       ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Today's Dose Actions
+              _sectionHeading("Today's Dose Actions"),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Track/Mark Medication Dose:",
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.blueGrey),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              key: const ValueKey('dose_taken_btn'),
+                              onPressed: () {
+                                ref.read(medicationProvider.notifier).markTaken(med.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Medication marked as taken.'),
+                                    backgroundColor: Color(0xFF00875A),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.check_circle_rounded, size: 20, color: Colors.white),
+                              label: const Text('Taken', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF00875A),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              key: const ValueKey('dose_snooze_btn'),
+                              onPressed: () => _showSnoozeOptions(context, ref, med),
+                              icon: const Icon(Icons.snooze_rounded, size: 20, color: Colors.white),
+                              label: const Text('Snooze', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFFFAB00),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              key: const ValueKey('dose_skip_btn'),
+                              onPressed: () => _showSkipReasons(context, ref, med),
+                              icon: const Icon(Icons.block_rounded, size: 20, color: Colors.white),
+                              label: const Text('Skip', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFDE350B),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -373,6 +458,91 @@ class MedicationDetailsScreen extends ConsumerWidget {
     );
   }
 
+  void _showSkipReasons(BuildContext context, WidgetRef ref, Medication med) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        final reasons = [
+          'Forgot',
+          'Feeling Unwell',
+          'Out of Medication',
+          'Doctor Advised Skip',
+        ];
+        return AlertDialog(
+          title: const Text('Reason for Skipping?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: reasons.map((reason) {
+              return ListTile(
+                title: Text(reason),
+                leading: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                onTap: () {
+                  ref.read(medicationProvider.notifier).markSkipped(med.id, reason);
+                  Navigator.of(context).pop(); // close modal
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Medication skipped.'),
+                      backgroundColor: Color(0xFFDE350B),
+                    ),
+                  );
+                },
+              );
+            }).toList(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showSnoozeOptions(BuildContext context, WidgetRef ref, Medication med) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        final options = [
+          {'label': '10 Minutes', 'minutes': 10},
+          {'label': '30 Minutes', 'minutes': 30},
+          {'label': '1 Hour', 'minutes': 60},
+        ];
+        return AlertDialog(
+          title: const Text('Snooze Duration?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: options.map((opt) {
+              final label = opt['label'] as String;
+              final minutes = opt['minutes'] as int;
+              return ListTile(
+                title: Text(label),
+                leading: const Icon(Icons.access_time_rounded),
+                onTap: () {
+                  ref.read(medicationProvider.notifier).markSnoozed(med.id, minutes);
+                  Navigator.of(context).pop(); // close modal
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Medication snoozed for $label.'),
+                      backgroundColor: const Color(0xFFFFAB00),
+                    ),
+                  );
+                },
+              );
+            }).toList(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _confirmDelete(BuildContext context, WidgetRef ref, Medication med) {
     showDialog(
       context: context,
@@ -389,9 +559,12 @@ class MedicationDetailsScreen extends ConsumerWidget {
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDE350B)),
               child: const Text('Confirm Delete'),
               onPressed: () {
-                Navigator.of(context).pop(); // close dialog first
-
                 ref.read(medicationProvider.notifier).deleteMedication(med.id);
+                Navigator.of(context).pop(); // close modal
+                context.go('/patient/inventory'); // navigate to inventory using GoRouter only
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Permanently deleted ${med.name}')),
+                );
               },
             ),
           ],
