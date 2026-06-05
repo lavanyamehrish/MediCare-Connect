@@ -29,6 +29,12 @@ class MedicationLog extends HiveObject {
   @HiveField(8)
   final String patientId;
 
+  @HiveField(9)
+  final String? skipReason;
+
+  @HiveField(10)
+  final int? snoozeMinutes;
+
   MedicationLog({
     required this.id,
     required this.medId,
@@ -39,6 +45,8 @@ class MedicationLog extends HiveObject {
     required this.status,
     required this.snoozeCount,
     required this.patientId,
+    this.skipReason,
+    this.snoozeMinutes,
   });
 
   MedicationLog copyWith({
@@ -51,6 +59,8 @@ class MedicationLog extends HiveObject {
     String? status,
     int? snoozeCount,
     String? patientId,
+    String? skipReason,
+    int? snoozeMinutes,
   }) {
     return MedicationLog(
       id: id ?? this.id,
@@ -62,6 +72,8 @@ class MedicationLog extends HiveObject {
       status: status ?? this.status,
       snoozeCount: snoozeCount ?? this.snoozeCount,
       patientId: patientId ?? this.patientId,
+      skipReason: skipReason ?? this.skipReason,
+      snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
     );
   }
 }
@@ -86,13 +98,15 @@ class MedicationLogAdapter extends TypeAdapter<MedicationLog> {
       status: fields[6] as String,
       snoozeCount: fields[7] as int,
       patientId: fields[8] as String,
+      skipReason: fields[9] as String?,
+      snoozeMinutes: fields[10] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, MedicationLog obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -110,6 +124,10 @@ class MedicationLogAdapter extends TypeAdapter<MedicationLog> {
       ..writeByte(7)
       ..write(obj.snoozeCount)
       ..writeByte(8)
-      ..write(obj.patientId);
+      ..write(obj.patientId)
+      ..writeByte(9)
+      ..write(obj.skipReason)
+      ..writeByte(10)
+      ..write(obj.snoozeMinutes);
   }
 }

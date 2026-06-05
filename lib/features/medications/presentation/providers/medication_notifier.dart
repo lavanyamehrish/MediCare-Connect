@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../data/models/medication_model.dart';
 import '../../data/models/medication_log_model.dart';
+import '../../../../core/services/notification_service.dart';
 
 class MedicationState {
   final List<Medication> medications;
@@ -132,16 +133,61 @@ class MedicationNotifier extends StateNotifier<MedicationState> {
   }
 
   Future<void> addMedication(Medication med) async {
-    await _medBox.put(med.id, med);
+    final List<int> notificationIds = [];
+    for (int i = 0; i < med.times.length; i++) {
+      final time = med.times[i];
+      final notificationId = (med.id.hashCode & 0xFFFF) * 100 + i;
+      notificationIds.add(notificationId);
+      
+      await NotificationService().scheduleDailyNotification(
+        id: notificationId,
+        title: 'Medication Reminder',
+        body: 'Time to take ${med.name}',
+        timeString: time,
+        payload: med.id,
+      );
+    }
+
+    final medWithIds = med.copyWith(notificationIds: notificationIds);
+    await _medBox.put(med.id, medWithIds);
     _loadFromHive();
   }
 
   Future<void> editMedication(Medication med) async {
-    await _medBox.put(med.id, med);
+    final oldMed = _medBox.get(med.id);
+    if (oldMed != null) {
+      for (final oldId in oldMed.notificationIds) {
+        await NotificationService().cancelNotification(oldId);
+      }
+    }
+
+    final List<int> notificationIds = [];
+    for (int i = 0; i < med.times.length; i++) {
+      final time = med.times[i];
+      final notificationId = (med.id.hashCode & 0xFFFF) * 100 + i;
+      notificationIds.add(notificationId);
+
+      await NotificationService().scheduleDailyNotification(
+        id: notificationId,
+        title: 'Medication Reminder',
+        body: 'Time to take ${med.name}',
+        timeString: time,
+        payload: med.id,
+      );
+    }
+
+    final medWithIds = med.copyWith(notificationIds: notificationIds);
+    await _medBox.put(med.id, medWithIds);
     _loadFromHive();
   }
 
   Future<void> deleteMedication(String id) async {
+    final oldMed = _medBox.get(id);
+    if (oldMed != null) {
+      for (final oldId in oldMed.notificationIds) {
+        await NotificationService().cancelNotification(oldId);
+      }
+    }
     await _medBox.delete(id);
     _loadFromHive();
   }
@@ -200,6 +246,78 @@ class MedicationNotifier extends StateNotifier<MedicationState> {
       status: finalStatus,
       snoozeCount: currentSnooze,
       patientId: 'self',
+    );
+
+    await _logBox.put(logId, newLog);
+    _loadFromHive();
+  }
+
+  Future<void> markTaken(String medicationId) async {
+    final med = _medBox.get(medicationId);
+    if (med == null) return;
+
+    final logId = 'log_${medicationId}_taken_${DateTime.now().millisecondsSinceEpoch}';
+
+    final updatedStock = (med.stock - med.dailyUsage).clamp(0, 9999);
+    final updatedMed = med.copyWith(stock: updatedStock);
+
+    final newLog = MedicationLog(
+      id: logId,
+      medId: medicationId,
+      medName: med.name,
+      dosage: med.dosage ?? '1 Dose',
+      scheduledTime: DateTime.now(),
+      actionTime: DateTime.now(),
+      status: 'taken',
+      snoozeCount: 0,
+      patientId: med.patientId,
+    );
+
+    await _medBox.put(medicationId, updatedMed);
+    await _logBox.put(logId, newLog);
+    _loadFromHive();
+  }
+
+  Future<void> markSkipped(String medicationId, String reason) async {
+    final med = _medBox.get(medicationId);
+    if (med == null) return;
+
+    final logId = 'log_${medicationId}_skipped_${DateTime.now().millisecondsSinceEpoch}';
+
+    final newLog = MedicationLog(
+      id: logId,
+      medId: medicationId,
+      medName: med.name,
+      dosage: med.dosage ?? '1 Dose',
+      scheduledTime: DateTime.now(),
+      actionTime: DateTime.now(),
+      status: 'skipped',
+      snoozeCount: 0,
+      patientId: med.patientId,
+      skipReason: reason,
+    );
+
+    await _logBox.put(logId, newLog);
+    _loadFromHive();
+  }
+
+  Future<void> markSnoozed(String medicationId, int minutes) async {
+    final med = _medBox.get(medicationId);
+    if (med == null) return;
+
+    final logId = 'log_${medicationId}_snoozed_${DateTime.now().millisecondsSinceEpoch}';
+
+    final newLog = MedicationLog(
+      id: logId,
+      medId: medicationId,
+      medName: med.name,
+      dosage: med.dosage ?? '1 Dose',
+      scheduledTime: DateTime.now(),
+      actionTime: DateTime.now(),
+      status: 'snoozed',
+      snoozeCount: 1,
+      patientId: med.patientId,
+      snoozeMinutes: minutes,
     );
 
     await _logBox.put(logId, newLog);

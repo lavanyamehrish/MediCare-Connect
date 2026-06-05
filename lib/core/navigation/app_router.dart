@@ -7,6 +7,9 @@ import '../../features/medications/presentation/screens/dashboard_screen.dart';
 import '../../features/medications/presentation/screens/inventory_screen.dart';
 import '../../features/medications/presentation/screens/shopping_list_screen.dart';
 import '../../features/medications/presentation/screens/history_screen.dart';
+import '../../features/medications/presentation/screens/add_medication_screen.dart';
+import '../../features/medications/presentation/screens/edit_medication_screen.dart';
+import '../../features/medications/presentation/screens/medication_details_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -30,6 +33,29 @@ final appRouterWithShellProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/patient/inventory',
             builder: (context, state) => const InventoryScreen(),
+            routes: [
+              GoRoute(
+                path: 'add',
+                parentNavigatorKey: _rootNavigatorKey,
+                builder: (context, state) => const AddMedicationScreen(),
+              ),
+              GoRoute(
+                path: 'details/:id',
+                parentNavigatorKey: _rootNavigatorKey,
+                builder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return MedicationDetailsScreen(medicationId: id);
+                },
+              ),
+              GoRoute(
+                path: 'edit/:id',
+                parentNavigatorKey: _rootNavigatorKey,
+                builder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return EditMedicationScreen(medicationId: id);
+                },
+              ),
+            ],
           ),
           GoRoute(
             path: '/patient/shopping',

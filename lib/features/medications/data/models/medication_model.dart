@@ -44,6 +44,9 @@ class Medication extends HiveObject {
   @HiveField(13)
   final DateTime? endDate; // Optional
 
+  @HiveField(14)
+  final List<int> notificationIds; // Optional, defaults to []
+
   Medication({
     required this.id,
     required this.name,
@@ -59,6 +62,7 @@ class Medication extends HiveObject {
     required this.startDate,
     required this.isOngoing,
     this.endDate,
+    this.notificationIds = const [],
   });
 
   int get daysRemaining {
@@ -90,6 +94,7 @@ class Medication extends HiveObject {
     DateTime? startDate,
     bool? isOngoing,
     DateTime? endDate,
+    List<int>? notificationIds,
   }) {
     return Medication(
       id: id ?? this.id,
@@ -106,6 +111,7 @@ class Medication extends HiveObject {
       startDate: startDate ?? this.startDate,
       isOngoing: isOngoing ?? this.isOngoing,
       endDate: endDate ?? this.endDate,
+      notificationIds: notificationIds ?? this.notificationIds,
     );
   }
 }
@@ -136,13 +142,14 @@ class MedicationAdapter extends TypeAdapter<Medication> {
       startDate: fields[11] as DateTime? ?? DateTime.now(),
       isOngoing: fields[12] as bool? ?? true,
       endDate: fields[13] as DateTime?,
+      notificationIds: (fields[14] as List?)?.cast<int>() ?? const [],
     );
   }
 
   @override
   void write(BinaryWriter writer, Medication obj) {
     writer
-      ..writeByte(14)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -170,6 +177,8 @@ class MedicationAdapter extends TypeAdapter<Medication> {
       ..writeByte(12)
       ..write(obj.isOngoing)
       ..writeByte(13)
-      ..write(obj.endDate);
+      ..write(obj.endDate)
+      ..writeByte(14)
+      ..write(obj.notificationIds);
   }
 }
