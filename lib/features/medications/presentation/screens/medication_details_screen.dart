@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../providers/medication_notifier.dart';
 import '../../data/models/medication_model.dart';
 import 'edit_medication_screen.dart';
+import '../../../../core/services/notification_service.dart';
 
 class MedicationDetailsScreen extends ConsumerWidget {
   final String medicationId;
@@ -237,6 +238,41 @@ class MedicationDetailsScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
+                      ),
+                      const Divider(height: 24, color: Color(0xFFE2E8F0)),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('test_notification_btn'),
+                          onPressed: () async {
+                            final testId = (med.id.hashCode & 0xFFFF) + 99999;
+                            await NotificationService().triggerTestNotification(
+                              id: testId,
+                              title: 'Medication Reminder',
+                              body: 'Time to take ${med.name}',
+                              payload: med.id, // Payload allows tapping to deep-link back to details
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Test notification scheduled in 5 seconds! Keep or lock your device screen to test.'),
+                                backgroundColor: Color(0xFF0747A6),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.ring_volume_rounded, size: 18),
+                          label: const Text(
+                            'Test Notification (5s Delay)',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF0747A6),
+                            side: const BorderSide(color: Color(0xFF0747A6), width: 1.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                        ),
                       ),
                     ],
                   ),

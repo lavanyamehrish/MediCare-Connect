@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../data/models/medication_model.dart';
 import '../../data/models/medication_log_model.dart';
+import '../../../../core/services/notification_service.dart';
 
 class MedicationState {
   final List<Medication> medications;
@@ -132,16 +133,61 @@ class MedicationNotifier extends StateNotifier<MedicationState> {
   }
 
   Future<void> addMedication(Medication med) async {
-    await _medBox.put(med.id, med);
+    final List<int> notificationIds = [];
+    for (int i = 0; i < med.times.length; i++) {
+      final time = med.times[i];
+      final notificationId = (med.id.hashCode & 0xFFFF) * 100 + i;
+      notificationIds.add(notificationId);
+      
+      await NotificationService().scheduleDailyNotification(
+        id: notificationId,
+        title: 'Medication Reminder',
+        body: 'Time to take ${med.name}',
+        timeString: time,
+        payload: med.id,
+      );
+    }
+
+    final medWithIds = med.copyWith(notificationIds: notificationIds);
+    await _medBox.put(med.id, medWithIds);
     _loadFromHive();
   }
 
   Future<void> editMedication(Medication med) async {
-    await _medBox.put(med.id, med);
+    final oldMed = _medBox.get(med.id);
+    if (oldMed != null) {
+      for (final oldId in oldMed.notificationIds) {
+        await NotificationService().cancelNotification(oldId);
+      }
+    }
+
+    final List<int> notificationIds = [];
+    for (int i = 0; i < med.times.length; i++) {
+      final time = med.times[i];
+      final notificationId = (med.id.hashCode & 0xFFFF) * 100 + i;
+      notificationIds.add(notificationId);
+
+      await NotificationService().scheduleDailyNotification(
+        id: notificationId,
+        title: 'Medication Reminder',
+        body: 'Time to take ${med.name}',
+        timeString: time,
+        payload: med.id,
+      );
+    }
+
+    final medWithIds = med.copyWith(notificationIds: notificationIds);
+    await _medBox.put(med.id, medWithIds);
     _loadFromHive();
   }
 
   Future<void> deleteMedication(String id) async {
+    final oldMed = _medBox.get(id);
+    if (oldMed != null) {
+      for (final oldId in oldMed.notificationIds) {
+        await NotificationService().cancelNotification(oldId);
+      }
+    }
     await _medBox.delete(id);
     _loadFromHive();
   }
